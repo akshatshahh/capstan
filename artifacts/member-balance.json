@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0",
+  "id": "legacy-cu.member.read-savings-balance.v1",
+  "name": "read-member-savings-balance",
+  "description": "Look up a member and return the current savings balance.",
+  "vendor": "legacy-credit-union-demo",
+  "surface": "web",
+  "entrypoint": "http://127.0.0.1:4317",
+  "approval": "approved",
+  "inputs": { "memberId": { "type": "string", "required": true, "sensitive": true, "pattern": "^[0-9]{5}$" } },
+  "outputs": { "balance": { "type": "string", "sensitive": true } },
+  "steps": [
+    { "id": "open-search", "action": "goto", "value": "http://127.0.0.1:4317", "timeoutMs": 5000, "retry": { "attempts": 2, "delayMs": 250 }, "risk": "read" },
+    { "id": "enter-member-id", "action": "fill", "target": { "label": "Member number", "fallbacks": [{ "kind": "css", "value": "input[name=id]" }] }, "value": "{{memberId}}", "timeoutMs": 5000, "retry": { "attempts": 2, "delayMs": 250 }, "risk": "read" },
+    { "id": "submit-search", "action": "click", "target": { "role": "button", "name": "Find member", "fallbacks": [{ "kind": "text", "value": "Find member" }] }, "timeoutMs": 5000, "retry": { "attempts": 2, "delayMs": 250 }, "risk": "read" },
+    { "id": "read-balance", "action": "extract", "target": { "label": "Current savings balance", "fallbacks": [{ "kind": "css", "value": ".balance" }] }, "output": "balance", "timeoutMs": 5000, "retry": { "attempts": 2, "delayMs": 250 }, "risk": "read" }
+  ],
+  "checkpoint": { "target": { "text": "Member record loaded", "fallbacks": [] } },
+  "outcomes": [{ "code": "MEMBER_NOT_FOUND", "target": { "text": "Member not found", "fallbacks": [] } }],
+  "tenantOverrides": {}
+}
