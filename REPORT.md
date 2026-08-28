@@ -1,6 +1,6 @@
 # 1. Architecture
 
-Capstan is a single-process vertical slice with four boundaries: a decision provider discovers a flow, a surface adapter observes and acts, a capability is the durable contract, and a replay engine executes that contract. The local target resembles a legacy back-office console: a frameset shell, table layout, no test IDs, and a blocking overnight-posting notice. Playwright supplies browser and accessibility primitives, but the recorded flow is not a Playwright script. This keeps decision-making out of production replay and keeps transport-specific details behind `WebSurface`.
+Capstan is a single-process vertical slice with four boundaries: a decision provider discovers a flow, a surface adapter observes and acts, a capability is the durable contract, and a replay engine executes that contract. The local target resembles a legacy back-office console: table layout, no test IDs, and a blocking overnight-posting notice. Playwright supplies browser and accessibility primitives, but the recorded flow is not a Playwright script. This keeps decision-making out of production replay and keeps transport-specific details behind `WebSurface`.
 
 The choice of one process is deliberate: session ownership and evidence are easy to reason about, while queues and distributed workers would add no value to the core demonstration. Provider, surface, policy, logging, and handoff seams can move behind services later without changing the artifact.
 
@@ -18,7 +18,7 @@ The result union separates `success`, `business_outcome`, `failure`, and `interv
 
 # 4. Heterogeneity & multi-tenant
 
-`WebSurface` is the seam for perception, targeting, action, and evidence. Locators already search every frame, which is the difference between this frameset console and a single-document page. A desktop adapter could implement the same operations using OS accessibility nodes and coordinate fallbacks; the artifact action vocabulary remains stable. Image anchors could become another locator kind without embedding pixels into every step.
+`WebSurface` is the seam for perception, targeting, action, and evidence. Locators search the page and any child frames, so a later frameset or iframe console does not require a new artifact vocabulary. A desktop adapter could implement the same operations using OS accessibility nodes and coordinate fallbacks; the artifact action vocabulary remains stable. Image anchors could become another locator kind without embedding pixels into every step.
 
 Capabilities belong to a vendor/product/version family, not a tenant. Tenant profiles override entrypoints and individual locator chains. Replay telemetry should be aggregated by vendor version and tenant; sustained checkpoint or locator failures quarantine that profile instead of mutating the canonical artifact. A promotion pipeline would test an override across representative tenants before approval.
 

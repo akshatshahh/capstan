@@ -11,7 +11,7 @@
     "start": "tsx src/cli.ts",
     "target": "tsx src/target/server.ts",
     "start:web": "tsx src/target/server.ts",
-    "test": "vitest run --fileParallelism false --testTimeout 30000",
+    "test": "vitest run --fileParallelism false --testTimeout 30000 --exclude .vercel/**",
     "demo": "tsx src/demo.ts"
   },
   "dependencies": {

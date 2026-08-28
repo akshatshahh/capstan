@@ -9,11 +9,22 @@ button{padding:7px 18px}
 .muted{color:#4d4a45}`;
 
 function page(title: string, body: string): string {
-  return `<!doctype html><html><head><title>${title}</title><style>${css}</style></head><body>${body}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><style>${css}</style></head><body>${body}</body></html>`;
 }
 
 function shell(body: string, title = "Member Service Console"): string {
   return page(title, `<div class="bar">COASTAL COMMUNITY CU — MEMBER SERVICE</div>${body}`);
+}
+
+function searchForm(): string {
+  return `<form method="get" action="/member">
+      <table>
+        <tr><th colspan="2">Member inquiry</th></tr>
+        <tr><td><label for="m">Member number</label></td><td><input id="m" name="id" autocomplete="off" placeholder="10001"></td></tr>
+        <tr><td colspan="2"><button type="submit">Find member</button></td></tr>
+        <tr><td colspan="2" class="muted">Demo record: 10001</td></tr>
+      </table>
+    </form>`;
 }
 
 export function createTarget() {
@@ -26,25 +37,15 @@ export function createTarget() {
 
   app.get("/", (req: Request, res: Response) => {
     if (req.query["arm-notice"] === "1") res.cookie("notice", "armed");
-    res.send(`<!doctype html><html><head><title>Member Service Console</title></head>
-      <frameset rows="48,*" border="0">
-        <frame src="/chrome" name="chrome" scrolling="no">
-        <frame src="/search" name="work">
-      </frameset></html>`);
+    res.send(shell(searchForm()));
   });
 
   app.get("/chrome", (_req, res) => {
-    res.send(page("chrome", `<div class="bar">COASTAL COMMUNITY CU — MEMBER SERVICE</div>`));
+    res.send(shell(""));
   });
 
   app.get("/search", (_req, res) => {
-    res.send(page("Member inquiry", `<form method="get" action="/member">
-      <table>
-        <tr><th colspan="2">Member inquiry</th></tr>
-        <tr><td><label for="m">Member number</label></td><td><input id="m" name="id" autocomplete="off"></td></tr>
-        <tr><td colspan="2"><button type="submit">Find member</button></td></tr>
-      </table>
-    </form>`));
+    res.send(shell(searchForm(), "Member inquiry"));
   });
 
   app.get("/member", (req: Request, res: Response) => {
@@ -70,6 +71,7 @@ export function createTarget() {
     }
     res.send(shell(`<table>
       <caption>Member profile</caption>
+      <tr><th>Member number</th><td>${id}</td></tr>
       <tr><th>Name</th><td>Jordan Lee</td></tr>
       <tr><th>Product</th><td>Savings</td></tr>
       <tr><th>Current balance</th><td class="balance" aria-label="Current savings balance">$4,812.37</td></tr>

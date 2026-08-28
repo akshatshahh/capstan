@@ -1,6 +1,6 @@
 # Capstan
 
-Capstan turns one model-guided browser run into a typed capability that can be reviewed and replayed without a model. The included target is an intentionally old-fashioned member-service console: frameset chrome, table layouts, sparse semantics, a blocking system notice, business errors, and injected latency.
+Capstan turns one model-guided browser run into a typed capability that can be reviewed and replayed without a model. The included target is an intentionally old-fashioned member-service console: table layouts, sparse semantics, a blocking system notice, business errors, and injected latency.
 
 ## Setup
 
