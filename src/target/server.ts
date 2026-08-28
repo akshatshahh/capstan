@@ -89,7 +89,11 @@ export function createTarget() {
   });
 
   app.post("/member/close", (_req, res) => {
-    res.send(shell(`<table><tr><td class="notice" role="alert">Membership closed. This cannot be undone.</td></tr></table>`, "Closed"));
+    res.send(shell(`<table>
+      <tr><td class="notice" role="alert">Membership closed. This cannot be undone.</td></tr>
+      <tr><td class="muted">Demo only — no records are stored. Member 10001 is still available.</td></tr>
+      <tr><td><a href="/">Return to search</a></td></tr>
+    </table>`, "Closed"));
   });
 
   return app;
