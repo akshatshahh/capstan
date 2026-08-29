@@ -6,7 +6,7 @@ import { WebSurface } from "./surface.js";
 import { ReplayEngine } from "./replay.js";
 import { DiscoveryAgent, HttpModelProvider } from "./discovery.js";
 import { CapabilitySchema } from "./schema.js";
-import type { InterventionRequest } from "./schema.js";
+import type { InterventionRequest, OperatorAction } from "./schema.js";
 
 loadEnv();
 
@@ -17,12 +17,12 @@ const option = (name: string, fallback?: string) => {
 };
 const flag = (name: string) => args.includes(`--${name}`);
 
-async function promptOperator(request: InterventionRequest): Promise<{ note: string }> {
+async function promptOperator(request: InterventionRequest): Promise<{ note: string; actions: OperatorAction[] }> {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
-  process.stdout.write(`Automation paused on the live session.\nReason: ${request.reason}\nEvidence: ${request.evidence ?? "(none)"}\nComplete the blocking step in the open browser, then press Enter.\nOperator note: `);
+  process.stdout.write(`Automation paused on the live browser session (same context, owner=operator).\nReason: ${request.reason}\nEvidence: ${request.evidence ?? "(none)"}\nComplete the blocking step in the open window, then press Enter.\nOperator note: `);
   const note = await new Promise<string>(resolve => rl.question("", answer => resolve(answer)));
   rl.close();
-  return { note: note || "operator resumed" };
+  return { note: note || "operator resumed", actions: surface.takeOperatorActions() };
 }
 
 const surface = new WebSurface();
@@ -38,7 +38,7 @@ try {
       onIntervention: flag("handoff") ? promptOperator : undefined
     });
     console.log(JSON.stringify(result, null, 2));
-    process.exitCode = result.status === "success" || result.status === "business_outcome" ? 0 : 2;
+    process.exitCode = result.status === "success" || result.status === "business_outcome" || result.status === "recovered" ? 0 : 2;
   } else if (command === "discover") {
     const goal = option("goal");
     if (!goal) throw new Error("--goal is required");

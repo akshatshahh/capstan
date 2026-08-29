@@ -1,0 +1,10 @@
+{"timestamp":"2026-08-29T01:05:25.019Z","runId":"800c81ae-bc0f-41af-adc7-4e40dcc1f993","type":"run.started","capabilityId":"legacy-cu.member.read-savings-balance.v1","schemaVersion":"1.1","routeTemplates":{"search":"{{entrypoint}}","member":"[REDACTED]","harborMember":"[REDACTED]"},"inputs":{"memberId":"[REDACTED]"}}
+{"timestamp":"2026-08-29T01:05:25.019Z","runId":"800c81ae-bc0f-41af-adc7-4e40dcc1f993","type":"step.started","stepId":"open-search","stepIndex":0,"action":"goto","risk":"safe"}
+{"timestamp":"2026-08-29T01:05:25.038Z","runId":"800c81ae-bc0f-41af-adc7-4e40dcc1f993","type":"step.completed","stepId":"open-search","stepIndex":0}
+{"timestamp":"2026-08-29T01:05:26.913Z","runId":"800c81ae-bc0f-41af-adc7-4e40dcc1f993","type":"step.started","stepId":"enter-member-id","stepIndex":1,"action":"fill","risk":"safe"}
+{"timestamp":"2026-08-29T01:05:27.296Z","runId":"800c81ae-bc0f-41af-adc7-4e40dcc1f993","type":"locator.resolved","stepId":"enter-member-id","tier":"fallback","preference":2,"kind":"css","confidence":0.7}
+{"timestamp":"2026-08-29T01:05:27.301Z","runId":"800c81ae-bc0f-41af-adc7-4e40dcc1f993","type":"step.completed","stepId":"enter-member-id","stepIndex":1}
+{"timestamp":"2026-08-29T01:05:28.237Z","runId":"800c81ae-bc0f-41af-adc7-4e40dcc1f993","type":"step.started","stepId":"submit-search","stepIndex":2,"action":"click","risk":"safe"}
+{"timestamp":"2026-08-29T01:05:28.614Z","runId":"800c81ae-bc0f-41af-adc7-4e40dcc1f993","type":"locator.resolved","stepId":"submit-search","tier":"fallback","preference":2,"kind":"text","confidence":0.65}
+{"timestamp":"2026-08-29T01:05:28.643Z","runId":"800c81ae-bc0f-41af-adc7-4e40dcc1f993","type":"step.completed","stepId":"submit-search","stepIndex":2}
+{"timestamp":"2026-08-29T01:05:29.357Z","runId":"800c81ae-bc0f-41af-adc7-4e40dcc1f993","type":"run.hard_failure","kind":"hard_failure","code":"APPLICATION_ERROR","stepId":"submit-search","stepIndex":2,"expected":"declared success checkpoint","observed":"CORE_UNAVAILABLE","evidence":"evidence/runtime/800c81ae-bc0f-41af-adc7-4e40dcc1f993-submit-search.png"}

@@ -1,0 +1,14 @@
+{"timestamp":"2026-08-29T01:05:18.791Z","runId":"22663ade-8226-48b5-8808-5e35f9e054e8","type":"run.started","capabilityId":"legacy-cu.member.read-savings-balance.v1","schemaVersion":"1.1","routeTemplates":{"search":"{{entrypoint}}","member":"[REDACTED]","harborMember":"[REDACTED]"},"inputs":{"memberId":"[REDACTED]"}}
+{"timestamp":"2026-08-29T01:05:18.792Z","runId":"22663ade-8226-48b5-8808-5e35f9e054e8","type":"step.started","stepId":"open-search","stepIndex":0,"action":"goto","risk":"safe"}
+{"timestamp":"2026-08-29T01:05:18.797Z","runId":"22663ade-8226-48b5-8808-5e35f9e054e8","type":"step.completed","stepId":"open-search","stepIndex":0}
+{"timestamp":"2026-08-29T01:05:19.739Z","runId":"22663ade-8226-48b5-8808-5e35f9e054e8","type":"run.recoverable","kind":"recoverable","code":"MAINTENANCE_BANNER","recovery":"dismiss_interstitial","stepId":"open-search","stepIndex":0}
+{"timestamp":"2026-08-29T01:05:20.181Z","runId":"22663ade-8226-48b5-8808-5e35f9e054e8","type":"step.started","stepId":"enter-member-id","stepIndex":1,"action":"fill","risk":"safe"}
+{"timestamp":"2026-08-29T01:05:20.550Z","runId":"22663ade-8226-48b5-8808-5e35f9e054e8","type":"locator.resolved","stepId":"enter-member-id","tier":"fallback","preference":2,"kind":"css","confidence":0.7}
+{"timestamp":"2026-08-29T01:05:20.554Z","runId":"22663ade-8226-48b5-8808-5e35f9e054e8","type":"step.completed","stepId":"enter-member-id","stepIndex":1}
+{"timestamp":"2026-08-29T01:05:21.462Z","runId":"22663ade-8226-48b5-8808-5e35f9e054e8","type":"step.started","stepId":"submit-search","stepIndex":2,"action":"click","risk":"safe"}
+{"timestamp":"2026-08-29T01:05:21.847Z","runId":"22663ade-8226-48b5-8808-5e35f9e054e8","type":"locator.resolved","stepId":"submit-search","tier":"fallback","preference":2,"kind":"text","confidence":0.65}
+{"timestamp":"2026-08-29T01:05:21.863Z","runId":"22663ade-8226-48b5-8808-5e35f9e054e8","type":"step.completed","stepId":"submit-search","stepIndex":2}
+{"timestamp":"2026-08-29T01:05:23.694Z","runId":"22663ade-8226-48b5-8808-5e35f9e054e8","type":"step.started","stepId":"read-balance","stepIndex":3,"action":"extract","risk":"safe"}
+{"timestamp":"2026-08-29T01:05:24.077Z","runId":"22663ade-8226-48b5-8808-5e35f9e054e8","type":"locator.resolved","stepId":"read-balance","tier":"fallback","preference":2,"kind":"css","confidence":0.6}
+{"timestamp":"2026-08-29T01:05:24.078Z","runId":"22663ade-8226-48b5-8808-5e35f9e054e8","type":"step.completed","stepId":"read-balance","stepIndex":3}
+{"timestamp":"2026-08-29T01:05:25.016Z","runId":"22663ade-8226-48b5-8808-5e35f9e054e8","type":"run.recovered","kind":"recoverable","recoveries":[{"code":"MAINTENANCE_BANNER","recovery":"dismiss_interstitial","stepId":"open-search"}],"outputs":{"balance":"[REDACTED]"}}

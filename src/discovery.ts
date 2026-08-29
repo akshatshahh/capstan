@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Capability, Step } from "./schema.js";
+import type { Capability, Locator, Step, Strategy } from "./schema.js";
 import { CapabilitySchema, StepSchema } from "./schema.js";
 import { enforce, defaultPolicy } from "./policy.js";
 import { RunLogger } from "./logger.js";
@@ -22,11 +22,13 @@ export interface DecisionProvider {
 
 const SYSTEM = `You operate a legacy member-service console through its accessibility tree.
 Return JSON only. One action per turn.
-Shape: {"done":boolean,"action":{"action":"goto|click|fill|select|extract|assert","target":{"role":"","name":"","label":"","text":"","css":"","fallbacks":[]},"value":"","output":""},"checkpoint":{"target":{"text":""}},"inputs":{},"outputs":{},"description":""}
+Shape: {"done":boolean,"action":{"action":"goto|click|fill|select|extract|assert","target":{"primary":{"kind":"role|label|text|css|xpath","value":"","name":"","confidence":0.9},"fallbacks":[{"kind":"css","value":"","confidence":0.5}]},"value":"","output":"","risk":"safe"},"checkpoint":{"target":{"primary":{"kind":"text","value":""},"fallbacks":[]},"textMatches":""},"inputs":{},"outputs":{},"description":""}
 Rules:
-- Prefer role+name or label locators. Add a css or text fallback.
+- Every target needs a primary strategy plus at least one fallback.
+- Prefer role+name or label as primary. CSS or XPath next. Never use a bounding box unless nothing else exists.
 - Parameterize user-supplied data as {{memberId}} in recorded fill values.
 - Never record passwords or full account numbers.
+- Risk is safe, reversible, or irreversible. Lookups are safe.
 - When the goal is complete, set done=true and include checkpoint, inputs, and outputs.
 - Extract the savings balance into outputs.balance when visible.`;
 
@@ -83,43 +85,51 @@ export function bindingsFromGoal(goal: string): Record<string, string> {
   return { memberId };
 }
 
-const LOCATOR_KINDS = new Set(["role", "label", "text", "css"]);
+const LOCATOR_KINDS = new Set(["role", "label", "text", "css", "xpath", "box"]);
 
-function normalizeLocator(raw: unknown): Record<string, unknown> | undefined {
+function asStrategy(raw: unknown, fallbackKind: Strategy["kind"] = "text"): Strategy | undefined {
+  if (typeof raw === "string" && raw) return { kind: fallbackKind, value: raw, confidence: 0.5 };
+  if (!raw || typeof raw !== "object") return undefined;
+  const item = raw as Record<string, unknown>;
+  const kindRaw = String(item.kind ?? item.type ?? fallbackKind);
+  const kind = (LOCATOR_KINDS.has(kindRaw) ? kindRaw
+    : /id|selector|css/i.test(kindRaw) ? "css"
+    : /xpath/i.test(kindRaw) ? "xpath"
+    : /label|placeholder/i.test(kindRaw) ? "label"
+    : "text") as Strategy["kind"];
+  const value = String(item.value ?? item.name ?? item.selector ?? item.css ?? item.text ?? item.label ?? "");
+  if (!value && kind !== "box") return undefined;
+  return {
+    kind,
+    value: value || kind,
+    name: typeof item.name === "string" ? item.name : undefined,
+    confidence: typeof item.confidence === "number" ? item.confidence : 0.6,
+    x: typeof item.x === "number" ? item.x : undefined,
+    y: typeof item.y === "number" ? item.y : undefined
+  };
+}
+
+function normalizeLocator(raw: unknown): Locator | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const loc = raw as Record<string, unknown>;
-  const fallbacks = (Array.isArray(loc.fallbacks) ? loc.fallbacks : [])
-    .map(item => {
-      if (typeof item === "string") return { kind: "text", value: item };
-      if (!item || typeof item !== "object") return undefined;
-      const fb = item as Record<string, unknown>;
-      const kindRaw = String(fb.kind ?? fb.type ?? "");
-      const kind = LOCATOR_KINDS.has(kindRaw) ? kindRaw
-        : /id|selector|css|xpath/i.test(kindRaw) ? "css"
-        : /label|placeholder/i.test(kindRaw) ? "label"
-        : "text";
-      const value = String(fb.value ?? fb.name ?? fb.selector ?? fb.css ?? fb.text ?? fb.label ?? "");
-      if (!value) return undefined;
-      return { kind, value, name: typeof fb.name === "string" ? fb.name : undefined };
-    })
-    .filter((item): item is { kind: string; value: string; name?: string } => Boolean(item));
-  const next: Record<string, unknown> = {
-    role: loc.role,
-    name: loc.name,
-    label: loc.label,
-    text: loc.text,
-    css: loc.css ?? loc.selector,
-    fallbacks
-  };
-  if (!next.role && !next.label && !next.text && !next.css) {
-    const first = fallbacks[0];
-    if (!first) return undefined;
-    if (first.kind === "role") next.role = first.value;
-    else if (first.kind === "label") next.label = first.value;
-    else if (first.kind === "css") next.css = first.value;
-    else next.text = first.value;
-  }
-  return next;
+  const listed = (Array.isArray(loc.fallbacks) ? loc.fallbacks : [])
+    .map(item => asStrategy(item))
+    .filter((item): item is Strategy => Boolean(item));
+
+  let primary = loc.primary && typeof loc.primary === "object" ? asStrategy(loc.primary) : undefined;
+  if (!primary && loc.role) primary = { kind: "role", value: String(loc.role), name: loc.name ? String(loc.name) : undefined, confidence: 0.9 };
+  if (!primary && loc.label) primary = { kind: "label", value: String(loc.label), confidence: 0.9 };
+  if (!primary && loc.text) primary = { kind: "text", value: String(loc.text), confidence: 0.8 };
+  if (!primary && (loc.css || loc.selector)) primary = { kind: "css", value: String(loc.css ?? loc.selector), confidence: 0.6 };
+  if (!primary && listed.length) primary = listed.shift();
+  if (!primary) return undefined;
+  const fallbacks = listed.length ? listed : [{ kind: "xpath" as const, value: "//body", confidence: 0.05 }];
+  return { primary, fallbacks };
+}
+
+function normalizeRisk(raw: unknown): Step["risk"] {
+  if (raw === "irreversible" || raw === "reversible" || raw === "safe") return raw;
+  return "safe";
 }
 
 function normalizeAction(raw: unknown, id: string): Step {
@@ -133,7 +143,7 @@ function normalizeAction(raw: unknown, id: string): Step {
     waitFor: action.waitFor,
     timeoutMs: action.timeoutMs,
     retry: action.retry,
-    risk: action.risk === "irreversible" ? "read" : action.risk
+    risk: normalizeRisk(action.risk)
   });
 }
 
@@ -165,6 +175,8 @@ export class DiscoveryAgent {
     const bindings = bindingsFromGoal(goal);
     const handoff = new HandoffController(this.surface, log);
     await this.surface.page.goto(target, { waitUntil: "domcontentloaded" });
+    const child = this.surface.page.frames().find(frame => frame !== this.surface.page.mainFrame());
+    if (child) await child.waitForLoadState("domcontentloaded").catch(() => undefined);
     await log.event("discovery.started", { goal, target, provider: this.provider.constructor.name });
 
     const budget = opts.maxSteps ?? 12;
@@ -210,7 +222,7 @@ export class DiscoveryAgent {
     if (!opts.onIntervention) throw new Error("discovery stopped at max steps");
     const decision = await opts.onIntervention(request);
     if ("abort" in decision) throw new Error("discovery aborted during handoff");
-    await handoff.resume(request.resumeToken, decision.note);
+    await handoff.resume(request.resumeToken, decision.note, decision.actions ?? this.surface.takeOperatorActions());
     const observation = await this.surface.observe();
     await log.event("observation", { observation, after: "handoff" });
     const final = await this.provider.decide(goal, observation, steps);
@@ -223,22 +235,42 @@ export class DiscoveryAgent {
   private finish(goal: string, target: string, steps: Step[], decision: Decision): Capability {
     const defaultInputs = { memberId: { type: "string" as const, required: true, sensitive: true, pattern: "^[0-9]{5}$" } };
     const defaultOutputs = { balance: { type: "string" as const, sensitive: true } };
+    const checkpointTarget = decision.checkpoint
+      ? normalizeLocator(decision.checkpoint.target)
+      : undefined;
     return CapabilitySchema.parse({
-      schemaVersion: "1.0",
+      schemaVersion: "1.1",
       id: `member-balance-${Date.now()}`,
       name: "read-member-savings-balance",
       description: decision.description ?? goal,
       vendor: "legacy-credit-union-demo",
       surface: "web",
       entrypoint: target,
+      routeTemplates: {
+        search: "{{entrypoint}}",
+        member: "/member?id=:memberId"
+      },
       approval: "draft",
       inputs: this.normalizeInputs(decision.inputs, defaultInputs),
       outputs: this.normalizeOutputs(decision.outputs, defaultOutputs),
       steps,
-      checkpoint: decision.checkpoint
-        ? { target: normalizeLocator(decision.checkpoint.target) ?? { text: "Member record loaded", fallbacks: [] }, textMatches: decision.checkpoint.textMatches }
-        : { target: { text: "Member record loaded", fallbacks: [] } },
-      outcomes: [{ code: "MEMBER_NOT_FOUND", target: { text: "Member not found", fallbacks: [] } }],
+      checkpoint: {
+        target: checkpointTarget ?? {
+          primary: { kind: "text", value: "Member record loaded", confidence: 0.9 },
+          fallbacks: [{ kind: "css", value: ".done-mark", confidence: 0.5 }]
+        },
+        textMatches: decision.checkpoint?.textMatches ?? "Member record loaded"
+      },
+      outcomes: [{
+        code: "MEMBER_NOT_FOUND",
+        target: {
+          primary: { kind: "text", value: "Member not found", confidence: 0.9 },
+          fallbacks: [{ kind: "css", value: "[role=alert]", confidence: 0.5 }]
+        },
+        textMatches: "Member not found"
+      }],
+      recoveries: [],
+      faults: [],
       tenantOverrides: {}
     });
   }

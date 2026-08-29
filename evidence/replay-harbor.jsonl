@@ -1,0 +1,13 @@
+{"timestamp":"2026-08-29T01:05:29.358Z","runId":"23607be8-6b07-4813-9ce0-464d62a53ae7","type":"run.started","capabilityId":"legacy-cu.member.read-savings-balance.v1","schemaVersion":"1.1","tenant":"harbor","routeTemplates":{"search":"{{entrypoint}}","member":"[REDACTED]","harborMember":"[REDACTED]"},"inputs":{"memberId":"[REDACTED]"}}
+{"timestamp":"2026-08-29T01:05:29.358Z","runId":"23607be8-6b07-4813-9ce0-464d62a53ae7","type":"step.started","stepId":"open-search","stepIndex":0,"action":"goto","risk":"safe"}
+{"timestamp":"2026-08-29T01:05:29.363Z","runId":"23607be8-6b07-4813-9ce0-464d62a53ae7","type":"step.completed","stepId":"open-search","stepIndex":0}
+{"timestamp":"2026-08-29T01:05:31.140Z","runId":"23607be8-6b07-4813-9ce0-464d62a53ae7","type":"step.started","stepId":"enter-member-id","stepIndex":1,"action":"fill","risk":"safe"}
+{"timestamp":"2026-08-29T01:05:31.144Z","runId":"23607be8-6b07-4813-9ce0-464d62a53ae7","type":"locator.resolved","stepId":"enter-member-id","tier":"primary","preference":1,"kind":"label","confidence":0.95}
+{"timestamp":"2026-08-29T01:05:31.149Z","runId":"23607be8-6b07-4813-9ce0-464d62a53ae7","type":"step.completed","stepId":"enter-member-id","stepIndex":1}
+{"timestamp":"2026-08-29T01:05:32.024Z","runId":"23607be8-6b07-4813-9ce0-464d62a53ae7","type":"step.started","stepId":"submit-search","stepIndex":2,"action":"click","risk":"safe"}
+{"timestamp":"2026-08-29T01:05:32.028Z","runId":"23607be8-6b07-4813-9ce0-464d62a53ae7","type":"locator.resolved","stepId":"submit-search","tier":"primary","preference":1,"kind":"role","confidence":0.95}
+{"timestamp":"2026-08-29T01:05:32.062Z","runId":"23607be8-6b07-4813-9ce0-464d62a53ae7","type":"step.completed","stepId":"submit-search","stepIndex":2}
+{"timestamp":"2026-08-29T01:05:33.830Z","runId":"23607be8-6b07-4813-9ce0-464d62a53ae7","type":"step.started","stepId":"read-balance","stepIndex":3,"action":"extract","risk":"safe"}
+{"timestamp":"2026-08-29T01:05:33.836Z","runId":"23607be8-6b07-4813-9ce0-464d62a53ae7","type":"locator.resolved","stepId":"read-balance","tier":"primary","preference":1,"kind":"label","confidence":0.95}
+{"timestamp":"2026-08-29T01:05:33.838Z","runId":"23607be8-6b07-4813-9ce0-464d62a53ae7","type":"step.completed","stepId":"read-balance","stepIndex":3}
+{"timestamp":"2026-08-29T01:05:34.729Z","runId":"23607be8-6b07-4813-9ce0-464d62a53ae7","type":"run.succeeded","outputs":{"balance":"[REDACTED]"},"recoveries":[]}

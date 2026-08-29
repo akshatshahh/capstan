@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { InterventionRequest } from "./schema.js";
+import type { InterventionRequest, OperatorAction } from "./schema.js";
 import type { RunLogger } from "./logger.js";
 import type { WebSurface } from "./surface.js";
 
@@ -25,20 +25,28 @@ export class HandoffController {
       reason,
       stepId,
       evidence,
-      context: { ...context, owner: "operator", url: this.surface.page.url() }
+      context: { ...context, owner: "operator", url: this.surface.page.url(), liveBrowserContext: true }
     };
-    await this.log.event("handoff.started", { ...this.pending });
+    await this.log.event("handoff.started", { ...this.pending, sameBrowserContext: true });
     return this.pending;
   }
 
-  async resume(token: string, operatorNote: string) {
+  async resume(token: string, operatorNote: string, actions: OperatorAction[] = []) {
     if (!this.pending || token !== this.pending.resumeToken) throw new Error("invalid resume token");
     const observation = await this.surface.observe();
-    await this.log.event("handoff.operator_action", { operatorNote, observation });
+    await this.log.event("handoff.operator_action", {
+      operatorNote,
+      actions,
+      observation,
+      sameBrowserContext: true,
+      owner: "operator"
+    });
     this.surface.resumeAutomation();
-    await this.log.event("handoff.completed", { owner: "automation", requestId: this.pending.requestId });
+    await this.log.event("handoff.completed", { owner: "automation", requestId: this.pending.requestId, actions });
     this.pending = undefined;
   }
 }
 
-export type OperatorHandler = (request: InterventionRequest) => Promise<{ note: string } | { abort: true }>;
+export type OperatorHandler = (request: InterventionRequest) => Promise<
+  { note: string; actions?: OperatorAction[] } | { abort: true }
+>;

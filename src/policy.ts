@@ -34,7 +34,7 @@ export function enforce(policy: Policy, entrypoint: string, step: Step): void {
   }
 }
 
-const sensitiveKey = /pass(word)?|token|secret|ssn|account|member|balance|card|cvv|pin|session/i;
+const sensitiveKey = /pass(word)?|token|secret|ssn|account|member|balance|card|cvv|\bpin\b|session/i;
 
 export function redact(value: unknown, key = ""): unknown {
   if (sensitiveKey.test(key)) return "[REDACTED]";

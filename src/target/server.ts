@@ -2,11 +2,18 @@ import express, { type Request, type Response } from "express";
 
 const css = `body{font:16px Georgia,serif;background:#e8e3d8;margin:0}
 .bar{background:#18324a;color:#fff;padding:12px 16px;letter-spacing:.03em}
-table{margin:32px auto;background:#fff;border:1px solid #6d6a62;border-collapse:collapse}
+table{margin:28px auto;background:#fff;border:1px solid #6d6a62;border-collapse:collapse}
 td,th{padding:10px 14px;border:1px solid #8a867c;text-align:left}
-button{padding:7px 18px}
+button,input[type=submit]{padding:7px 18px}
 .notice{color:#8b1d1d;font-weight:700}
-.muted{color:#4d4a45}`;
+.muted{color:#4d4a45}
+.maint{margin:16px auto;max-width:420px;background:#fff3cd;border:1px solid #8a7018;padding:12px 14px}
+.a1,.b2{margin:12px auto}
+.x7k2,.x9f2,.q-bal,.n-q9,.done-mark{letter-spacing:0}
+iframe{border:0;width:100%;height:calc(100vh - 48px);background:#e8e3d8}
+.harbor body,.harbor{background:#d9e4ef}
+.harbor .bar{background:#1f4e79}
+.h-bal{font-weight:700}`;
 
 function page(title: string, body: string): string {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><style>${css}</style></head><body>${body}</body></html>`;
@@ -16,8 +23,22 @@ function shell(body: string, title = "Member Service Console"): string {
   return page(title, `<div class="bar">COASTAL COMMUNITY CU — MEMBER SERVICE</div>${body}`);
 }
 
-function searchForm(): string {
-  return `<form method="get" action="/member">
+function cookie(req: Request, name: string, value?: string): boolean {
+  const raw = String(req.headers.cookie || "");
+  return value ? raw.includes(`${name}=${value}`) : raw.includes(`${name}=`);
+}
+
+function arm(req: Request, res: Response) {
+  if (req.query["arm-notice"] === "1") res.cookie("notice", "armed");
+  if (req.query["arm-banner"] === "1") res.cookie("banner", "armed");
+}
+
+function searchForm(opts: { banner?: boolean; hostile?: boolean }): string {
+  const banner = opts.banner
+    ? `<div class="maint"><p>Scheduled maintenance window is active. Dismiss to continue the inquiry.</p><button type="button" class="dismiss" onclick="this.parentElement.remove()">Dismiss</button></div>`
+    : "";
+  if (!opts.hostile) {
+    return `${banner}<form method="get" action="/member">
       <table>
         <tr><th colspan="2">Member inquiry</th></tr>
         <tr><td><label for="m">Member number</label></td><td><input id="m" name="id" autocomplete="off" placeholder="10001"></td></tr>
@@ -25,6 +46,27 @@ function searchForm(): string {
         <tr><td colspan="2" class="muted">Demo record: 10001</td></tr>
       </table>
     </form>`;
+  }
+  return `${banner}<form method="get" action="/member">
+    <table class="a1"><tr><td>
+      <table class="b2">
+        <tr><th colspan="2" class="n-q9">Member inquiry</th></tr>
+        <tr><td class="n-q9">Member number</td><td><input class="x7k2" name="id" aria-label="Search" autocomplete="off"></td></tr>
+        <tr><td colspan="2"><button class="x9f2" type="submit" aria-label="go"><span aria-hidden="true">Find member</span></button></td></tr>
+        <tr><td colspan="2" class="muted">Demo record: 10001</td></tr>
+      </table>
+    </td></tr></table>
+  </form>`;
+}
+
+function harborForm(): string {
+  return `<form class="harbor" method="get" action="/harbor/member">
+    <table>
+      <tr><th colspan="2">Teller lookup</th></tr>
+      <tr><td><label for="acct">Member ID</label></td><td><input id="acct" name="acct" autocomplete="off"></td></tr>
+      <tr><td colspan="2"><button class="lookup" type="submit">Lookup</button></td></tr>
+    </table>
+  </form>`;
 }
 
 export function createTarget() {
@@ -36,22 +78,42 @@ export function createTarget() {
   });
 
   app.get("/", (req: Request, res: Response) => {
-    if (req.query["arm-notice"] === "1") res.cookie("notice", "armed");
-    res.send(shell(searchForm()));
+    arm(req, res);
+    res.send(page("Member Service Console", `<div class="bar">COASTAL COMMUNITY CU — MEMBER SERVICE</div><iframe src="/search" title="inquiry"></iframe>`));
   });
 
   app.get("/chrome", (_req, res) => {
     res.send(shell(""));
   });
 
-  app.get("/search", (_req, res) => {
-    res.send(shell(searchForm(), "Member inquiry"));
+  app.get("/search", (req: Request, res: Response) => {
+    arm(req, res);
+    res.send(page("Member inquiry", searchForm({ banner: cookie(req, "banner", "armed"), hostile: true })));
+  });
+
+  app.get("/harbor", (_req, res) => {
+    res.send(page("Harbor teller", `<div class="bar">HARBOR FEDERAL — TELLER WORKSTATION</div>${harborForm()}`));
+  });
+
+  app.get("/harbor/member", (req: Request, res: Response) => {
+    const id = String(req.query.acct || req.query.id || "");
+    if (id !== "10001") {
+      return res.status(404).send(page("Member not found", `<div class="bar">HARBOR FEDERAL — TELLER WORKSTATION</div><table>
+        <tr><td class="notice" role="alert">Member not found</td></tr>
+      </table>`));
+    }
+    res.send(page("Harbor member", `<div class="bar">HARBOR FEDERAL — TELLER WORKSTATION</div><table>
+      <tr><th>Member ID</th><td>${id}</td></tr>
+      <tr><th>Name</th><td>Riley Chen</td></tr>
+      <tr><th>Product</th><td>Share draft</td></tr>
+      <tr><th>Available balance</th><td class="h-bal" aria-label="Available balance">$2,190.04</td></tr>
+      <tr><td colspan="2" class="harbor-done"><strong>Harbor profile ready</strong></td></tr>
+    </table>`));
   });
 
   app.get("/member", (req: Request, res: Response) => {
     const id = String(req.query.id || "");
-    const notice = String(req.headers.cookie || "").includes("notice=armed");
-    if (notice) {
+    if (cookie(req, "notice", "armed")) {
       res.cookie("notice_id", id);
       return res.send(shell(`<table>
         <tr><th>System notice</th></tr>
@@ -63,23 +125,30 @@ export function createTarget() {
       </table>`, "System notice"));
     }
     if (id === "slow") return setTimeout(() => res.redirect("/member?id=10001"), 2200);
+    if (id === "00000") {
+      return res.status(503).send(shell(`<table>
+        <tr><td class="notice" role="alert">Core posting service unavailable</td></tr>
+        <tr><td class="muted">Expected member profile. Observed application fault.</td></tr>
+        <tr><td><a href="/search">Return to search</a></td></tr>
+      </table>`, "Service fault"));
+    }
     if (id !== "10001") {
       return res.status(404).send(shell(`<table>
         <tr><td class="notice" role="alert">Member not found</td></tr>
         <tr><td><a href="/search">Return to search</a></td></tr>
       </table>`, "Member not found"));
     }
-    res.send(shell(`<table>
+    res.send(shell(`<table class="a1"><tr><td><table class="b2">
       <caption>Member profile</caption>
       <tr><th>Member number</th><td>${id}</td></tr>
       <tr><th>Name</th><td>Jordan Lee</td></tr>
       <tr><th>Product</th><td>Savings</td></tr>
-      <tr><th>Current balance</th><td class="balance" aria-label="Current savings balance">$4,812.37</td></tr>
-      <tr><td colspan="2"><strong>Member record loaded</strong></td></tr>
+      <tr><th>Current balance</th><td class="q-bal">$4,812.37</td></tr>
+      <tr><td colspan="2" class="done-mark"><strong>Member record loaded</strong></td></tr>
       <tr><td colspan="2" class="muted">
-        <form method="post" action="/member/close"><button type="submit">Close membership</button></form>
+        <form method="post" action="/member/close"><button type="submit"><span aria-hidden="true">Close membership</span></button></form>
       </td></tr>
-    </table>`, "Member 10001"));
+    </table></td></tr></table>`, "Member 10001"));
   });
 
   app.post("/notice/ack", (req: Request, res: Response) => {
